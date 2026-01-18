@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodeQuest - Learn to Code Daily</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body>
+  <div id="app">
+    <!-- Confetti Container -->
+    <div class="confetti-container" v-if="showConfetti">
+      <div v-for="i in 50" :key="i" class="confetti" :style="getConfettiStyle(i)"></div>
+    </div>
+
+    <!-- Landing Page Header (different from app header) -->
+    <header v-if="currentScreen === 'landing' || currentScreen === 'login' || currentScreen === 'signup'" class="landing-header">
+      <div class="header-left">
+        <div class="logo" @click="currentScreen = 'landing'">
+          <span class="logo-icon">{ }</span>
+          <span class="logo-text">CodeQuest</span>
+        </div>
+      </div>
+      <div class="header-right" v-if="currentScreen === 'landing'">
+        <button class="btn-ghost" @click="currentScreen = 'login'">Log In</button>
+        <button class="btn-primary-small" @click="currentScreen = 'signup'">Get Started</button>
+      </div>
+    </header>
+
+    <!-- App Header (for logged in users) -->
+    <header v-else class="app-header">
+      <div class="header-left">
+        <div class="logo" @click="currentScreen = 'subjects'">
+          <span class="logo-icon">{ }</span>
+          <span class="logo-text">CodeQuest</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="stat-badge streak">
+          <span class="stat-icon fire-icon">&#128293;</span>
+          <span class="stat-value">{{ streakDays }}</span>
+        </div>
+        <div class="stat-badge xp">
+          <span class="stat-icon star-icon">&#9733;</span>
+          <span class="stat-value">{{ totalXP }} XP</span>
+        </div>
+        <div class="stat-badge league">
+          <span class="stat-icon trophy-icon">&#127942;</span>
+          <span class="stat-value">{{ currentLeague }}</span>
+        </div>
+        <div class="user-avatar" @click="logout">
+          <span>{{ userName.charAt(0).toUpperCase() }}</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Penguin Mascot -->
+    <div class="mascot" :class="{ 'mascot-visible': showMascot }">
+      <div class="mascot-bubble">
+        <span class="bubble-text">{{ mascotMessage }}</span>
+      </div>
+      <div class="penguin-mascot">
+        <div class="penguin-body">
+          <div class="penguin-belly"></div>
+          <div class="penguin-face">
+            <div class="penguin-eyes">
+              <div class="penguin-eye left" :class="{ blink: penguinBlink }">
+                <div class="pupil"></div>
+              </div>
+              <div class="penguin-eye right" :class="{ blink: penguinBlink }">
+                <div class="pupil"></div>
+              </div>
+            </div>
+            <div class="penguin-beak"></div>
+            <div class="penguin-cheeks">
+              <div class="cheek left"></div>
+              <div class="cheek right"></div>
+            </div>
+          </div>
+          <div class="penguin-wings">
+            <div class="wing left" :class="{ wave: penguinWave }"></div>
+            <div class="wing right" :class="{ wave: penguinWave }"></div>
+          </div>
+          <div class="penguin-feet">
+            <div class="foot left"></div>
+            <div class="foot right"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen: Landing Page -->
+    <section v-if="currentScreen === 'landing'" class="screen screen-landing">
+      <div class="landing-hero">
+        <div class="hero-content">
+          <h1 class="hero-title">Learn to code<br><span class="highlight">2 minutes at a time</span></h1>
+          <p class="hero-subtitle">Build a daily coding habit with bite-sized lessons. No experience needed. Just consistency.</p>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <span class="stat-number">500K+</span>
+              <span class="stat-text">Learners</span>
+            </div>
+            <div class="hero-stat">
+              <span class="stat-number">2M+</span>
+              <span class="stat-text">Lessons Completed</span>
+            </div>
+            <div class="hero-stat">
+              <span class="stat-number">94%</span>
+              <span class="stat-text">Keep their streak</span>
+            </div>
+          </div>
+          <div class="hero-cta">
+            <button class="btn-primary-large" @click="currentScreen = 'signup'">
+              Start Learning - It's Free
+            </button>
+            <p class="cta-note">No credit card required</p>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="hero-penguin">
+            <div class="penguin-body large">
+              <div class="penguin-belly"></div>
+              <div class="penguin-face">
+                <div class="penguin-eyes">
+                  <div class="penguin-eye left">
+                    <div class="pupil"></div>
+                  </div>
+                  <div class="penguin-eye right">
+                    <div class="pupil"></div>
+                  </div>
+                </div>
+                <div class="penguin-beak"></div>
+                <div class="penguin-cheeks">
+                  <div class="cheek left"></div>
+                  <div class="cheek right"></div>
+                </div>
+              </div>
+              <div class="penguin-wings">
+                <div class="wing left wave"></div>
+                <div class="wing right"></div>
+              </div>
+              <div class="penguin-feet">
+                <div class="foot left"></div>
+                <div class="foot right"></div>
+              </div>
+              <div class="speech-hello">Hi there!</div>
+            </div>
+          </div>
+          <div class="floating-badges">
+            <div class="float-badge badge-1">&#128293; 7 day streak!</div>
+            <div class="float-badge badge-2">+50 XP</div>
+            <div class="float-badge badge-3">&#127942; Silver League</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="landing-features">
+        <h2>Why CodeQuest works</h2>
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="feature-icon">&#9201;</div>
+            <h3>2-5 Minute Lessons</h3>
+            <p>No more "I don't have time" excuses. Learn in tiny chunks that fit any schedule.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">&#128293;</div>
+            <h3>Daily Streaks</h3>
+            <p>Build momentum with streaks. Miss a day? Your penguin pal will miss you!</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">&#127919;</div>
+            <h3>Gamified Progress</h3>
+            <p>Earn XP, unlock badges, climb leagues. Learning feels like playing.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">&#129302;</div>
+            <h3>Your Coding Buddy</h3>
+            <p>Pip the Penguin cheers you on, gives hints, and celebrates your wins.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="landing-cta-bottom">
+        <h2>Ready to start your coding journey?</h2>
+        <button class="btn-primary-large" @click="currentScreen = 'signup'">Get Started Free</button>
+      </div>
+    </section>
+
+    <!-- Screen: Login -->
+    <section v-if="currentScreen === 'login'" class="screen screen-auth">
+      <div class="auth-container">
+        <div class="auth-card">
+          <div class="auth-penguin">
+            <div class="penguin-body medium">
+              <div class="penguin-belly"></div>
+              <div class="penguin-face">
+                <div class="penguin-eyes">
+                  <div class="penguin-eye left"><div class="pupil"></div></div>
+                  <div class="penguin-eye right"><div class="pupil"></div></div>
+                </div>
+                <div class="penguin-beak"></div>
+                <div class="penguin-cheeks">
+                  <div class="cheek left"></div>
+                  <div class="cheek right"></div>
+                </div>
+              </div>
+              <div class="penguin-wings">
+                <div class="wing left"></div>
+                <div class="wing right"></div>
+              </div>
+            </div>
+          </div>
+          <h1>Welcome back!</h1>
+          <p class="auth-subtitle">Pip missed you! Let's continue learning.</p>
+          
+          <form @submit.prevent="login" class="auth-form">
+            <div class="form-group">
+              <label for="login-email">Email</label>
+              <input type="email" id="login-email" v-model="loginEmail" placeholder="you@example.com" required>
+            </div>
+            <div class="form-group">
+              <label for="login-password">Password</label>
+              <input type="password" id="login-password" v-model="loginPassword" placeholder="Your password" required>
+            </div>
+            <button type="submit" class="btn-primary btn-full">Log In</button>
+          </form>
+
+          <div class="auth-divider">
+            <span>or</span>
+          </div>
+
+          <button class="btn-social btn-google">
+            <span class="social-icon">G</span>
+            Continue with Google
+          </button>
+
+          <p class="auth-switch">
+            Don't have an account? 
+            <a href="#" @click.prevent="currentScreen = 'signup'">Sign up</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen: Sign Up -->
+    <section v-if="currentScreen === 'signup'" class="screen screen-auth">
+      <div class="auth-container">
+        <div class="auth-card">
+          <div class="auth-penguin">
+            <div class="penguin-body medium">
+              <div class="penguin-belly"></div>
+              <div class="penguin-face">
+                <div class="penguin-eyes">
+                  <div class="penguin-eye left"><div class="pupil"></div></div>
+                  <div class="penguin-eye right"><div class="pupil"></div></div>
+                </div>
+                <div class="penguin-beak"></div>
+                <div class="penguin-cheeks">
+                  <div class="cheek left"></div>
+                  <div class="cheek right"></div>
+                </div>
+              </div>
+              <div class="penguin-wings">
+                <div class="wing left wave"></div>
+                <div class="wing right"></div>
+              </div>
+            </div>
+          </div>
+          <h1>Join CodeQuest!</h1>
+          <p class="auth-subtitle">Hi! I'm Pip. I'll be your coding buddy!</p>
+          
+          <form @submit.prevent="signup" class="auth-form">
+            <div class="form-group">
+              <label for="signup-name">Your Name</label>
+              <input type="text" id="signup-name" v-model="signupName" placeholder="What should Pip call you?" required>
+            </div>
+            <div class="form-group">
+              <label for="signup-email">Email</label>
+              <input type="email" id="signup-email" v-model="signupEmail" placeholder="you@example.com" required>
+            </div>
+            <div class="form-group">
+              <label for="signup-password">Password</label>
+              <input type="password" id="signup-password" v-model="signupPassword" placeholder="Create a password" required>
+            </div>
+            <div class="form-group checkbox-group">
+              <input type="checkbox" id="daily-reminder" v-model="dailyReminder">
+              <label for="daily-reminder">Send me daily reminders to practice</label>
+            </div>
+            <button type="submit" class="btn-primary btn-full">Create Account</button>
+          </form>
+
+          <div class="auth-divider">
+            <span>or</span>
+          </div>
+
+          <button class="btn-social btn-google">
+            <span class="social-icon">G</span>
+            Sign up with Google
+          </button>
+
+          <p class="auth-switch">
+            Already have an account? 
+            <a href="#" @click.prevent="currentScreen = 'login'">Log in</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen: Subject Selection -->
+    <section v-if="currentScreen === 'subjects'" class="screen screen-subjects">
+      <div class="screen-header">
+        <h1>What do you want to learn?</h1>
+        <p class="subtitle">Pick a subject to start your coding journey</p>
+      </div>
+      
+      <div class="subject-grid">
+        <div 
+          v-for="subject in subjects" 
+          :key="subject.id"
+          class="subject-card"
+          :class="{ 'recommended': subject.recommended, 'locked': subject.locked }"
+          @click="!subject.locked && selectSubject(subject)"
+        >
+          <div class="subject-icon" v-html="subject.icon"></div>
+          <h3 class="subject-name">{{ subject.name }}</h3>
+          <p class="subject-desc">{{ subject.description }}</p>
+          <div v-if="subject.recommended" class="badge-recommended">Recommended for beginners</div>
+          <div v-if="subject.locked" class="badge-locked">&#128274; Complete basics first</div>
+          <div class="subject-progress" v-if="subject.progress > 0">
+            <div class="progress-bar">
+              <div class="progress-fill" :style="{ width: subject.progress + '%' }"></div>
+            </div>
+            <span class="progress-text">{{ subject.progress }}% complete</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen: Sub-topic Selection -->
+    <section v-if="currentScreen === 'subtopics'" class="screen screen-subtopics">
+      <button class="back-btn" @click="goBack">&#8592; Back to Subjects</button>
+      
+      <div class="screen-header">
+        <div class="selected-subject-badge">
+          <span v-html="selectedSubject.icon"></span>
+          <span>{{ selectedSubject.name }}</span>
+        </div>
+        <h1>Choose your next skill</h1>
+        <p class="subtitle">Master one skill at a time. We recommend starting with the highlighted topics.</p>
+      </div>
+
+      <!-- Skill Level Toggle -->
+      <div class="skill-toggle">
+        <button 
+          :class="{ active: skillLevel === 'beginner' }" 
+          @click="skillLevel = 'beginner'"
+        >Total Beginner</button>
+        <button 
+          :class="{ active: skillLevel === 'familiar' }" 
+          @click="skillLevel = 'familiar'"
+        >I know some basics</button>
+      </div>
+
+      <div class="subtopic-grid">
+        <div 
+          v-for="topic in filteredSubtopics" 
+          :key="topic.id"
+          class="subtopic-card"
+          :class="{ 
+            'recommended': topic.recommended && skillLevel === 'beginner',
+            'completed': topic.completed,
+            'locked': topic.locked && skillLevel === 'beginner'
+          }"
+          @click="!(topic.locked && skillLevel === 'beginner') && selectSubtopic(topic)"
+        >
+          <div class="subtopic-status">
+            <span v-if="topic.completed" class="status-check">&#10003;</span>
+            <span v-else-if="topic.locked && skillLevel === 'beginner'" class="status-lock">&#128274;</span>
+            <span v-else class="status-circle"></span>
+          </div>
+          <div class="subtopic-content">
+            <h3 class="subtopic-name">{{ topic.name }}</h3>
+            <p class="subtopic-desc">{{ topic.description }}</p>
+            <div class="subtopic-meta">
+              <span class="meta-time">&#9201; ~10 min</span>
+              <span class="meta-xp">+{{ topic.xp }} XP</span>
+            </div>
+          </div>
+          <div v-if="topic.recommended && skillLevel === 'beginner'" class="subtopic-badge">Start here</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen: Roadmap -->
+    <section v-if="currentScreen === 'roadmap'" class="screen screen-roadmap">
+      <button class="back-btn" @click="currentScreen = 'subtopics'">&#8592; Back to Topics</button>
+      
+      <div class="screen-header">
+        <div class="topic-badge">
+          <span v-html="selectedSubject.icon"></span>
+          <span>{{ selectedSubtopic.name }}</span>
+        </div>
+        <h1>Your Learning Path</h1>
+        <p class="subtitle">Complete each step to master this skill</p>
+      </div>
+
+      <div class="roadmap-container">
+        <div class="roadmap-line"></div>
+        
+        <div 
+          v-for="(step, index) in roadmapSteps" 
+          :key="step.id"
+          class="roadmap-step"
+          :class="{ 
+            'completed': step.completed, 
+            'active': step.id === currentStep,
+            'locked': index > 0 && !roadmapSteps[index-1].completed && step.id !== currentStep
+          }"
+        >
+          <div class="step-circle" @click="startStep(step, index)">
+            <span v-if="step.completed">&#10003;</span>
+            <span v-else>{{ index + 1 }}</span>
+          </div>
+          <div class="step-info">
+            <h3 class="step-title">{{ step.title }}</h3>
+            <p class="step-type">{{ step.type }}</p>
+            <div class="step-meta">
+              <span class="step-time">&#9201; {{ step.duration }} min</span>
+              <span class="step-xp">+{{ step.xp }} XP</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="roadmap-footer">
+        <div class="total-progress">
+          <span>Progress: {{ completedSteps }}/{{ roadmapSteps.length }}</span>
+          <div class="progress-bar">
+            <div class="progress-fill" :style="{ width: (completedSteps / roadmapSteps.length * 100) + '%' }"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen: Reading Lesson -->
+    <section v-if="currentScreen === 'reading'" class="screen screen-lesson">
+      <div class="lesson-header">
+        <button class="close-btn" @click="exitLesson">&#10005;</button>
+        <div class="lesson-progress-bar">
+          <div class="lesson-progress-fill" :style="{ width: readingProgress + '%' }"></div>
+        </div>
+        <div class="lesson-timer">&#9201; {{ formatTime(readingTimeLeft) }}</div>
+      </div>
+
+      <div class="lesson-content reading-content">
+        <h2>{{ readingContent.title }}</h2>
+        
+        <div class="reading-card" v-for="(section, idx) in readingContent.sections" :key="idx">
+          <div class="reading-section">
+            <h3>{{ section.heading }}</h3>
+            <p v-html="section.text"></p>
+            <div v-if="section.code" class="code-block">
+              <pre><code>{{ section.code }}</code></pre>
+            </div>
+            <div v-if="section.tip" class="tip-box">
+              <span class="tip-icon">&#128161;</span>
+              <p>{{ section.tip }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <button class="btn-primary" @click="completeReading">
+          I understand, continue &#8594;
+        </button>
+      </div>
+    </section>
+
+    <!-- Screen: Quiz -->
+    <section v-if="currentScreen === 'quiz'" class="screen screen-lesson">
+      <div class="lesson-header">
+        <button class="close-btn" @click="exitLesson">&#10005;</button>
+        <div class="lesson-progress-bar">
+          <div class="lesson-progress-fill" :style="{ width: quizProgress + '%' }"></div>
+        </div>
+        <div class="lesson-timer">&#9201; {{ formatTime(quizTimeLeft) }}</div>
+      </div>
+
+      <div class="lesson-content quiz-content">
+        <div class="quiz-question-counter">
+          Question {{ currentQuestionIndex + 1 }} of {{ quizQuestions.length }}
+        </div>
+        
+        <div class="quiz-question">
+          <h2>{{ currentQuestion.question }}</h2>
+          <div v-if="currentQuestion.code" class="code-block">
+            <pre><code>{{ currentQuestion.code }}</code></pre>
+          </div>
+        </div>
+
+        <div class="quiz-options">
+          <button 
+            v-for="(option, idx) in currentQuestion.options" 
+            :key="idx"
+            class="quiz-option"
+            :class="{ 
+              'selected': selectedAnswer === idx,
+              'correct': showAnswer && idx === currentQuestion.correct,
+              'incorrect': showAnswer && selectedAnswer === idx && idx !== currentQuestion.correct
+            }"
+            @click="!showAnswer && selectAnswer(idx)"
+          >
+            <span class="option-letter">{{ ['A', 'B', 'C', 'D'][idx] }}</span>
+            <span class="option-text">{{ option }}</span>
+          </button>
+        </div>
+
+        <div v-if="showAnswer" class="quiz-feedback" :class="{ correct: isCorrect, incorrect: !isCorrect }">
+          <div class="feedback-icon">{{ isCorrect ? '&#10003;' : '&#10007;' }}</div>
+          <div class="feedback-text">
+            <strong>{{ isCorrect ? 'Correct!' : 'Not quite!' }}</strong>
+            <p>{{ currentQuestion.explanation }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="lesson-footer">
+        <button v-if="!showAnswer && selectedAnswer !== null" class="btn-primary" @click="checkAnswer">
+          Check Answer
+        </button>
+        <button v-if="showAnswer" class="btn-primary" @click="nextQuestion">
+          {{ currentQuestionIndex < quizQuestions.length - 1 ? 'Next Question' : 'Continue' }} &#8594;
+        </button>
+      </div>
+    </section>
+
+    <!-- Screen: Coding Task -->
+    <section v-if="currentScreen === 'coding'" class="screen screen-lesson screen-coding">
+      <div class="lesson-header">
+        <button class="close-btn" @click="exitLesson">&#10005;</button>
+        <div class="lesson-progress-bar">
+          <div class="lesson-progress-fill" :style="{ width: codingProgress + '%' }"></div>
+        </div>
+        <div class="lesson-timer">&#9201; {{ formatTime(codingTimeLeft) }}</div>
+      </div>
+
+      <div class="lesson-content coding-content">
+        <div class="coding-split">
+          <div class="coding-instructions">
+            <h2>{{ codingTask.title }}</h2>
+            <p class="task-description">{{ codingTask.description }}</p>
+            
+            <div class="task-example">
+              <h4>Example:</h4>
+              <div class="example-block">
+                <div class="example-row">
+                  <span class="example-label">Input:</span>
+                  <code>{{ codingTask.example.input }}</code>
+                </div>
+                <div class="example-row">
+                  <span class="example-label">Output:</span>
+                  <code>{{ codingTask.example.output }}</code>
+                </div>
+              </div>
+            </div>
+
+            <div class="hints-section">
+              <button class="hint-toggle" @click="showHint = !showHint">
+                {{ showHint ? 'Hide Hint' : 'Need a hint?' }} &#128161;
+              </button>
+              <div v-if="showHint" class="hint-box">
+                <p>{{ codingTask.hint }}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="coding-editor">
+            <div class="editor-header">
+              <span class="file-tab">solution.py</span>
+              <button class="reset-btn" @click="resetCode">&#8635; Reset</button>
+            </div>
+            <textarea 
+              class="code-textarea" 
+              v-model="userCode"
+              placeholder="Write your code here..."
+              spellcheck="false"
+            ></textarea>
+            <div class="editor-actions">
+              <button class="btn-secondary" @click="runCode">&#9654; Run Code</button>
+              <button class="btn-primary" @click="submitCode">Submit &#10003;</button>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="codeOutput" class="code-output" :class="{ success: codeSuccess, error: !codeSuccess }">
+          <div class="output-header">{{ codeSuccess ? '&#10003; Output' : '&#10007; Error' }}</div>
+          <pre>{{ codeOutput }}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen: Completion -->
+    <section v-if="currentScreen === 'completion'" class="screen screen-completion">
+      <div class="completion-content">
+        <div class="completion-icon">&#127881;</div>
+        <h1>Skill Complete!</h1>
+        <p class="completion-subtitle">You've mastered {{ selectedSubtopic.name }}</p>
+        
+        <div class="completion-stats">
+          <div class="stat-card">
+            <span class="stat-value">+{{ earnedXP }}</span>
+            <span class="stat-label">XP Earned</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">{{ streakDays }}</span>
+            <span class="stat-label">Day Streak</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">{{ accuracy }}%</span>
+            <span class="stat-label">Accuracy</span>
+          </div>
+        </div>
+
+        <div class="streak-celebration">
+          <div class="streak-flame">&#128293;</div>
+          <p>{{ streakDays }} day streak! Keep it going!</p>
+        </div>
+
+        <div v-if="perfectQuiz" class="perfect-score-badge">
+          <span class="perfect-icon">&#11088;</span>
+          <span>Perfect Score!</span>
+        </div>
+
+        <div class="completion-actions">
+          <button class="btn-primary" @click="continueToNext">
+            Continue to Next Skill &#8594;
+          </button>
+          <button class="btn-secondary" @click="backToSubjects">
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
