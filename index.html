@@ -6,6 +6,7 @@
   <title>CodeQuest - Learn to Code Daily</title>
   <link rel="stylesheet" href="styles.css">
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.39.0/min/vs/loader.min.js"></script>
 </head>
 <body>
   <div id="app">
@@ -37,11 +38,11 @@
         </div>
       </div>
       <div class="header-right">
-        <div class="stat-badge streak">
+        <div class="stat-badge streak interactive" @click="showStreakModal = true">
           <span class="stat-icon fire-icon">&#128293;</span>
           <span class="stat-value">{{ streakDays }}</span>
         </div>
-        <div class="stat-badge xp">
+        <div class="stat-badge xp interactive" @click="showXPModal = true">
           <span class="stat-icon star-icon">&#9733;</span>
           <span class="stat-value">{{ totalXP }} XP</span>
         </div>
@@ -49,8 +50,8 @@
           <span class="stat-icon trophy-icon">&#127942;</span>
           <span class="stat-value">{{ currentLeague }}</span>
         </div>
-        <div class="user-avatar" @click="logout">
-          <span>{{ userName.charAt(0).toUpperCase() }}</span>
+        <div class="user-avatar interactive" @click="showProfileModal = true">
+          <span>{{ userName ? userName.charAt(0).toUpperCase() : 'U' }}</span>
         </div>
       </div>
     </header>
@@ -445,13 +446,7 @@
 
     <!-- Screen: Reading Lesson -->
     <section v-if="currentScreen === 'reading'" class="screen screen-lesson">
-      <div class="lesson-header">
-        <button class="close-btn" @click="exitLesson">&#10005;</button>
-        <div class="lesson-progress-bar">
-          <div class="lesson-progress-fill" :style="{ width: readingProgress + '%' }"></div>
-        </div>
-        <div class="lesson-timer">&#9201; {{ formatTime(readingTimeLeft) }}</div>
-      </div>
+      <button class="lesson-floating-close" @click="exitLesson" title="Exit Lesson">&#10005;</button>
 
       <div class="lesson-content reading-content">
         <h2>{{ readingContent.title }}</h2>
@@ -480,13 +475,7 @@
 
     <!-- Screen: Quiz -->
     <section v-if="currentScreen === 'quiz'" class="screen screen-lesson">
-      <div class="lesson-header">
-        <button class="close-btn" @click="exitLesson">&#10005;</button>
-        <div class="lesson-progress-bar">
-          <div class="lesson-progress-fill" :style="{ width: quizProgress + '%' }"></div>
-        </div>
-        <div class="lesson-timer">&#9201; {{ formatTime(quizTimeLeft) }}</div>
-      </div>
+      <button class="lesson-floating-close" @click="exitLesson" title="Exit Lesson">&#10005;</button>
 
       <div class="lesson-content quiz-content">
         <div class="quiz-question-counter">
@@ -538,13 +527,7 @@
 
     <!-- Screen: Coding Task -->
     <section v-if="currentScreen === 'coding'" class="screen screen-lesson screen-coding">
-      <div class="lesson-header">
-        <button class="close-btn" @click="exitLesson">&#10005;</button>
-        <div class="lesson-progress-bar">
-          <div class="lesson-progress-fill" :style="{ width: codingProgress + '%' }"></div>
-        </div>
-        <div class="lesson-timer">&#9201; {{ formatTime(codingTimeLeft) }}</div>
-      </div>
+      <button class="lesson-floating-close" @click="exitLesson" title="Exit Lesson">&#10005;</button>
 
       <div class="lesson-content coding-content">
         <div class="coding-split">
@@ -574,6 +557,11 @@
                 <p>{{ codingTask.hint }}</p>
               </div>
             </div>
+
+            <div v-if="codeOutput" class="code-output" :class="{ success: codeSuccess, error: !codeSuccess }">
+              <div class="output-header">{{ codeSuccess ? '&#10003; Output' : '&#10007; Error' }}</div>
+              <pre>{{ codeOutput }}</pre>
+            </div>
           </div>
 
           <div class="coding-editor">
@@ -581,22 +569,15 @@
               <span class="file-tab">solution.py</span>
               <button class="reset-btn" @click="resetCode">&#8635; Reset</button>
             </div>
-            <textarea 
-              class="code-textarea" 
-              v-model="userCode"
-              placeholder="Write your code here..."
-              spellcheck="false"
-            ></textarea>
+            <div 
+              id="monaco-editor" 
+              class="code-textarea monaco-editor-target"
+            ></div>
             <div class="editor-actions">
               <button class="btn-secondary" @click="runCode">&#9654; Run Code</button>
               <button class="btn-primary" @click="submitCode">Submit &#10003;</button>
             </div>
           </div>
-        </div>
-
-        <div v-if="codeOutput" class="code-output" :class="{ success: codeSuccess, error: !codeSuccess }">
-          <div class="output-header">{{ codeSuccess ? '&#10003; Output' : '&#10007; Error' }}</div>
-          <pre>{{ codeOutput }}</pre>
         </div>
       </div>
     </section>
@@ -642,7 +623,157 @@
           </button>
         </div>
       </div>
-    </section>
+
+    <!-- ===========================================
+         Modals and Overlays
+         =========================================== -->
+    
+    <!-- Modal: Streak Calendar -->
+    <div class="modal-overlay" v-if="showStreakModal" @click.self="showStreakModal = false">
+      <div class="modal-card modal-calendar-card">
+        <button class="modal-close-btn" @click="showStreakModal = false">&#10005;</button>
+        <div class="modal-header">
+          <span class="modal-title-icon">&#128293;</span>
+          <h2>Streak Tracker</h2>
+          <p class="modal-subtitle">Consistency is key! Keep learning daily to build your coding habit.</p>
+        </div>
+        
+        <div class="streak-summary-banner">
+          <div class="streak-flame-large">&#128293;</div>
+          <div class="streak-summary-text">
+            <span class="streak-count">{{ streakDays }} Day Streak!</span>
+            <p>You practiced on {{ attendedDates.length }} days this month. Keep it going!</p>
+          </div>
+        </div>
+        
+        <div class="calendar-widget">
+          <div class="calendar-header">
+            <span class="calendar-month-year">{{ currentMonthName }} {{ calendarYear }}</span>
+          </div>
+          
+          <div class="calendar-grid">
+            <div class="calendar-weekday" v-for="day in ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']" :key="day">
+              {{ day }}
+            </div>
+            <div 
+              v-for="(day, index) in calendarDays" 
+              :key="index"
+              class="calendar-day"
+              :class="{ 
+                'other-month': !day.isCurrentMonth, 
+                'attended': day.attended, 
+                'today': day.isToday
+              }"
+            >
+              <span class="day-number">{{ day.dayNumber }}</span>
+              <span class="day-streak-icon" v-if="day.attended">&#128293;</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="calendar-legend">
+          <div class="legend-item"><span class="legend-dot attended">&#128293;</span> Attended</div>
+          <div class="legend-item"><span class="legend-dot today"></span> Today</div>
+          <div class="legend-item"><span class="legend-dot empty"></span> Missed</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: XP History -->
+    <div class="modal-overlay" v-if="showXPModal" @click.self="showXPModal = false">
+      <div class="modal-card modal-xp-card">
+        <button class="modal-close-btn" @click="showXPModal = false">&#10005;</button>
+        <div class="modal-header">
+          <span class="modal-title-icon">&#9733;</span>
+          <h2>XP Log & History</h2>
+          <p class="modal-subtitle">Your total accumulated experience points and recent activities.</p>
+        </div>
+        
+        <div class="xp-summary-banner">
+          <div class="xp-stars-icon">&#11088;</div>
+          <div class="xp-summary-text">
+            <span class="xp-total-count">{{ totalXP }} XP</span>
+            <p>You're doing amazing! Next league unlock at 2,000 XP.</p>
+          </div>
+        </div>
+        
+        <div class="xp-history-list">
+          <h3>Recent Activities</h3>
+          <div class="xp-history-items-container">
+            <div class="xp-history-item" v-for="item in xpHistory" :key="item.id">
+              <div class="xp-item-icon" :class="item.type">
+                <span v-if="item.type === 'signup'">&#127881;</span>
+                <span v-else-if="item.type === 'daily'">&#127873;</span>
+                <span v-else-if="item.type === 'lesson'">&#128214;</span>
+                <span v-else-if="item.type === 'quiz'">&#9997;</span>
+                <span v-else-if="item.type === 'quiz-perfect'">&#11088;</span>
+                <span v-else-if="item.type === 'coding'">&#128187;</span>
+              </div>
+              <div class="xp-item-details">
+                <span class="xp-item-name">{{ item.name }}</span>
+                <span class="xp-item-date">{{ item.date }}</span>
+              </div>
+              <div class="xp-item-badge">
+                +{{ item.xp }} XP
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: User Profile -->
+    <div class="modal-overlay" v-if="showProfileModal" @click.self="showProfileModal = false">
+      <div class="modal-card modal-profile-card">
+        <button class="modal-close-btn" @click="showProfileModal = false">&#10005;</button>
+        <div class="modal-header-profile">
+          <div class="profile-avatar-large">
+            <span>{{ userName ? userName.charAt(0).toUpperCase() : 'U' }}</span>
+          </div>
+          <h2>{{ userName }}</h2>
+          <p class="profile-email">{{ userEmail || 'student@codequest.com' }}</p>
+          <span class="profile-joined">Joined: May 12, 2026</span>
+        </div>
+        
+        <div class="profile-stats-grid">
+          <div class="profile-stat-box">
+            <span class="stat-box-val">&#128293; {{ streakDays }}</span>
+            <span class="stat-box-lbl">Day Streak</span>
+          </div>
+          <div class="profile-stat-box">
+            <span class="stat-box-val">&#9733; {{ totalXP }}</span>
+            <span class="stat-box-lbl">Total XP</span>
+          </div>
+          <div class="profile-stat-box">
+            <span class="stat-box-val">&#127942; {{ currentLeague }}</span>
+            <span class="stat-box-lbl">League</span>
+          </div>
+          <div class="profile-stat-box">
+            <span class="stat-box-val">&#127919; {{ accuracy }}%</span>
+            <span class="stat-box-lbl">Accuracy</span>
+          </div>
+        </div>
+        
+        <div class="profile-progress-section">
+          <h3>Your Subject Progress</h3>
+          <div class="subject-progress-list">
+            <div class="subject-progress-row" v-for="subject in subjects" :key="subject.id">
+              <div class="subject-progress-meta">
+                <span class="subj-name-icon" v-html="subject.icon + ' ' + subject.name"></span>
+                <span class="subj-progress-percent">{{ subject.progress }}%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" :style="{ width: subject.progress + '%' }"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="profile-actions">
+          <button class="btn-secondary btn-full" @click="logout(); showProfileModal = false;">Log Out</button>
+        </div>
+      </div>
+    </div>
 
   </div>
 

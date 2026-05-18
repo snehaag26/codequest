@@ -9,6 +9,7 @@ createApp({
       // User data
       isLoggedIn: false,
       userName: '',
+      userEmail: '',
       loginEmail: '',
       loginPassword: '',
       signupName: '',
@@ -23,6 +24,34 @@ createApp({
       earnedXP: 0,
       accuracy: 100,
       perfectQuiz: false,
+      
+      // Modals
+      showProfileModal: false,
+      showXPModal: false,
+      showStreakModal: false,
+      
+      // Monaco Editor State
+      monacoReady: false,
+      
+      // XP History
+      xpHistory: [
+        { id: 1, type: 'signup', name: 'Joined CodeQuest', xp: 50, date: 'May 12, 2026' },
+        { id: 2, type: 'daily', name: 'Daily Login Reward', xp: 10, date: 'May 13, 2026' },
+        { id: 3, type: 'lesson', name: 'Variables & Data Types Concept', xp: 15, date: 'May 14, 2026' },
+        { id: 4, type: 'quiz', name: 'Variables & Data Types Quiz', xp: 25, date: 'May 14, 2026' },
+        { id: 5, type: 'quiz-perfect', name: 'Variables & Data Types Perfect Score Bonus', xp: 10, date: 'May 14, 2026' },
+        { id: 6, type: 'coding', name: 'Variables & Data Types Coding Challenge', xp: 35, date: 'May 15, 2026' },
+        { id: 7, type: 'daily', name: 'Daily Login Reward', xp: 10, date: 'May 16, 2026' }
+      ],
+      
+      // Streak Calendar State (May 2026)
+      calendarYear: 2026,
+      calendarMonth: 4, // May
+      attendedDates: [
+        '2026-05-04', '2026-05-05', '2026-05-08', '2026-05-09', 
+        '2026-05-10', '2026-05-13', '2026-05-14', '2026-05-15', 
+        '2026-05-16', '2026-05-17', '2026-05-18', '2026-05-19'
+      ],
       
       // Mascot
       showMascot: false,
@@ -346,6 +375,46 @@ createApp({
     
     currentQuestion() {
       return this.quizQuestions[this.currentQuestionIndex] || {};
+    },
+    
+    currentMonthName() {
+      const monthNames = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      return monthNames[this.calendarMonth];
+    },
+    
+    calendarDays() {
+      const year = this.calendarYear;
+      const month = this.calendarMonth;
+      
+      const firstDayIndex = new Date(year, month, 1).getDay(); 
+      const totalDays = new Date(year, month + 1, 0).getDate();
+      
+      const days = [];
+      
+      const prevMonthDays = new Date(year, month, 0).getDate();
+      for (let i = firstDayIndex - 1; i >= 0; i--) {
+        days.push({
+          dayNumber: prevMonthDays - i,
+          isCurrentMonth: false,
+          dateString: ''
+        });
+      }
+      
+      for (let d = 1; d <= totalDays; d++) {
+        const dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}`;
+        days.push({
+          dayNumber: d,
+          isCurrentMonth: true,
+          dateString: dateStr,
+          attended: this.attendedDates.includes(dateStr),
+          isToday: d === 19 && month === 4 && year === 2026
+        });
+      }
+      
+      return days;
     }
   },
   
@@ -401,6 +470,7 @@ createApp({
     login() {
       // Simulated login
       this.userName = this.loginEmail.split('@')[0];
+      this.userEmail = this.loginEmail;
       this.isLoggedIn = true;
       this.currentScreen = 'subjects';
       this.updateMascot(this.getRandomMessage('welcome'));
@@ -410,9 +480,14 @@ createApp({
     signup() {
       // Simulated signup
       this.userName = this.signupName || this.signupEmail.split('@')[0];
+      this.userEmail = this.signupEmail;
       this.isLoggedIn = true;
       this.streakDays = 1;
-      this.totalXP = 0;
+      this.totalXP = 50;
+      this.xpHistory = [
+        { id: Date.now(), type: 'signup', name: 'Joined CodeQuest Reward', xp: 50, date: 'Today' }
+      ];
+      this.attendedDates = ['2026-05-19'];
       this.currentScreen = 'subjects';
       this.updateMascot(`Hi ${this.userName}! I'm Pip, your coding buddy! Let's start learning!`);
       this.makePenguinWave();
@@ -422,6 +497,7 @@ createApp({
       this.isLoggedIn = false;
       this.currentScreen = 'landing';
       this.userName = '';
+      this.userEmail = '';
     },
     
     // Navigation
@@ -491,6 +567,7 @@ createApp({
         this.showHint = false;
         this.startTimer('coding');
         this.updateMascot(this.getRandomMessage('codingStart'));
+        this.initMonaco();
       }
     },
     
@@ -517,6 +594,17 @@ createApp({
       this.roadmapSteps[0].completed = true;
       this.earnedXP += 15;
       this.totalXP += 15;
+      
+      // Log XP History
+      const subtopicName = this.selectedSubtopic ? this.selectedSubtopic.name : 'Loops';
+      this.xpHistory.unshift({
+        id: Date.now(),
+        type: 'lesson',
+        name: `${subtopicName} Concept`,
+        xp: 15,
+        date: 'Today'
+      });
+      
       this.currentScreen = 'roadmap';
       this.currentStep = 'quiz';
       this.updateMascot(this.getRandomMessage('afterReading'));
@@ -557,6 +645,17 @@ createApp({
       this.totalXP += 25;
       this.accuracy = Math.round((this.correctAnswers / this.quizQuestions.length) * 100);
       
+      const subtopicName = this.selectedSubtopic ? this.selectedSubtopic.name : 'Loops';
+      
+      // Log XP History - Quiz Completion
+      this.xpHistory.unshift({
+        id: Date.now(),
+        type: 'quiz',
+        name: `${subtopicName} Quiz`,
+        xp: 25,
+        date: 'Today'
+      });
+      
       // Check for perfect score
       if (this.correctAnswers === this.quizQuestions.length) {
         this.perfectQuiz = true;
@@ -566,6 +665,15 @@ createApp({
         // Bonus XP for perfect score
         this.earnedXP += 10;
         this.totalXP += 10;
+        
+        // Log XP History - Perfect Score Bonus
+        this.xpHistory.unshift({
+          id: Date.now() + 1,
+          type: 'quiz-perfect',
+          name: `${subtopicName} Perfect Score Bonus`,
+          xp: 10,
+          date: 'Today'
+        });
       } else {
         this.updateMascot(this.getRandomMessage('quizComplete'));
       }
@@ -578,6 +686,9 @@ createApp({
     resetCode() {
       this.userCode = this.codingTask.starterCode;
       this.codeOutput = '';
+      if (this.editor) {
+        this.editor.setValue(this.codingTask.starterCode);
+      }
     },
     
     runCode() {
@@ -610,6 +721,24 @@ createApp({
       this.roadmapSteps[2].completed = true;
       this.earnedXP += 35;
       this.totalXP += 35;
+      
+      const subtopicName = this.selectedSubtopic ? this.selectedSubtopic.name : 'Loops';
+      
+      // Log XP History - Coding Challenge
+      this.xpHistory.unshift({
+        id: Date.now(),
+        type: 'coding',
+        name: `${subtopicName} Coding Challenge`,
+        xp: 35,
+        date: 'Today'
+      });
+      
+      // Log attendance date for streak calendar
+      const todayStr = '2026-05-19';
+      if (!this.attendedDates.includes(todayStr)) {
+        this.attendedDates.push(todayStr);
+      }
+      
       this.updateMascot(this.getRandomMessage('codingSuccess'));
       this.makePenguinWave();
       this.triggerConfetti();
@@ -656,6 +785,44 @@ createApp({
       this.mascotTimeout = setTimeout(() => {
         this.showMascot = false;
       }, 5000);
+    },
+    
+    initMonaco() {
+      if (!this.monacoReady) return;
+      
+      this.$nextTick(() => {
+        const container = document.getElementById('monaco-editor');
+        if (!container) return;
+        
+        // If an editor instance already exists, dispose it to prevent duplicates
+        if (this.editor) {
+          this.editor.dispose();
+        }
+        
+        this.editor = monaco.editor.create(container, {
+          value: this.userCode || this.codingTask.starterCode,
+          language: 'python',
+          theme: 'vs-dark',
+          automaticLayout: true,
+          fontSize: 14,
+          fontFamily: "'Fira Code', Consolas, Monaco, monospace",
+          minimap: { enabled: false },
+          roundedSelection: true,
+          scrollBeyondLastLine: false,
+          cursorBlinking: 'smooth',
+          cursorSmoothCaretAnimation: 'on',
+          padding: { top: 12, bottom: 12 },
+          scrollbar: {
+            verticalScrollbarSize: 10,
+            horizontalScrollbarSize: 10
+          }
+        });
+        
+        // Sync Monaco updates to Vue reactive data userCode
+        this.editor.onDidChangeModelContent(() => {
+          this.userCode = this.editor.getValue();
+        });
+      });
     }
   },
   
@@ -666,5 +833,16 @@ createApp({
         this.makePenguinBlink();
       }
     }, 3000);
+    
+    // Load Monaco Editor dynamically
+    if (typeof require !== 'undefined') {
+      require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.39.0/min/vs' } });
+      require(['vs/editor/editor.main'], () => {
+        this.monacoReady = true;
+        if (this.currentScreen === 'coding') {
+          this.initMonaco();
+        }
+      });
+    }
   }
 }).mount('#app');
